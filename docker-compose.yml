@@ -1,0 +1,37 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ${CONTAINER_PREFIX}-ollama
+    volumes:
+      - ${OLLAMA_VOLUME}:/root/.ollama
+    ports:
+      - "${OLLAMA_PORT}:11434"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks:
+      - ai-network
+    restart: unless-stopped
+
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:v0.6.43
+    container_name: ${CONTAINER_PREFIX}-openwebui
+    volumes:
+      - ${OPENWEBUI_VOLUME}:/app/backend/data
+    ports:
+      - "${WEB_PORT}:8080"
+    environment:
+      - OLLAMA_BASE_URL=http://${CONTAINER_PREFIX}-ollama:11434
+    depends_on:
+      - ollama
+    networks:
+      - ai-network
+    restart: unless-stopped
+
+networks:
+  ai-network:
+    driver: bridge
